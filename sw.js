@@ -1,5 +1,5 @@
 // Bump this version when changing the offline app shell. Never cache collection data.
-const CACHE = 'tabletop-screen-shell-v27';
+const CACHE = 'tabletop-screen-shell-v28';
 const FILES = [
   'birmingham.html', 'css/birmingham.css', 'js/birmingham.js', 'js/birmingham-content.js',
   'assets/birmingham/board.webp', 'assets/birmingham/player-board.webp',
@@ -31,7 +31,7 @@ const urls = new Set(FILES.map(file => new URL(file, self.registration.scope).hr
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(
     [...urls].map(url => new Request(url, {cache: 'reload'}))
-  )));
+  )).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
