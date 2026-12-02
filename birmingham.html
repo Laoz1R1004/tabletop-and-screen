@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <link rel="preload" href="assets/FZZhuoYTJW_Te.TTF" as="font" type="font/ttf" crossorigin>
+  <script src="js/font-ready.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090a">
+  <title>工业革命：伯明翰 · 规则剧场 · 一桌·一屏</title>
+  <link rel="icon" type="image/png" href="assets/favicon-ts.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/modern-art.css">
+  <link rel="stylesheet" href="css/birmingham.css">
+  <link rel="stylesheet" href="css/mobile.css" media="(max-width:1023px)">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon-ts.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script type="module" src="js/pwa.js"></script>
+</head>
+<body class="theater-page birmingham-page">
+  <a class="theater-skip" href="#lessonTitle">跳至讲解</a>
+  <header class="app-nav liquid-strong">
+    <a class="brand-lockup" href="index.html"><img class="brand-mark" src="assets/brand-mark-ts.png" width="40" height="40" alt=""><span><b>一桌·一屏</b><small>Tabletop &amp; Screen</small></span></a>
+    <nav class="section-nav" aria-label="收藏版块"><a class="is-active" href="tabletop.html">一桌</a><a href="screen.html">一屏</a></nav>
+    <div class="nav-actions"><a class="secondary-button" href="tabletop.html">返回桌上藏品</a></div>
+  </header>
+  <main class="theater-shell">
+    <aside class="theater-index">
+      <p class="theater-eyebrow">规则剧场</p>
+      <h1>工业革命：伯明翰</h1>
+      <p class="theater-subtitle">四位实业家的两本账簿，从运河翻到铁路。</p>
+      <nav id="chapterNav" aria-label="教学章节"></nav>
+      <div class="theater-source"><span>Roxley 基础版 · 四人局</span><a href="https://www.rulespal.com/rulebooks/brass-birmingham.pdf" target="_blank" rel="noopener">规则书 PDF ↗</a><small>按 Roxley 规则书编写。地图节选自原版规则书，版权归原权利人。</small></div>
+    </aside>
+    <section id="lesson" class="theater-lesson" aria-labelledby="lessonTitle">
+      <div class="theater-heading"><span id="chapterLabel"></span><span id="sceneCount"></span></div>
+      <div class="theater-body">
+        <figure class="auction-stage brass-stage liquid-strong"><div class="stage-topline"><span id="stageLabel"></span><span id="stageStatus"></span></div><div id="stageVisual" class="stage-visual"></div><figcaption id="stageCaption"></figcaption></figure>
+        <article class="lesson-copy"><p id="scenePrelude" class="lesson-prelude"></p><h2 id="lessonTitle" tabindex="-1"></h2><div id="sceneText"></div><div class="lesson-takeaway"><span>记进账簿</span><p id="takeaway"></p></div><button id="relatedDetail" class="ghost-button" type="button">查看相关细节 ↗</button></article>
+      </div>
+      <footer class="theater-controls"><div class="animation-controls"><button id="replay" class="ghost-button" type="button">重播动画</button><button id="pause" class="ghost-button" type="button">暂停动画</button><span id="animationStatus" aria-live="polite"></span></div><div class="scene-controls"><button id="previous" class="secondary-button" type="button">上一幕</button><button id="next" class="primary-button" type="button">下一幕 →</button></div></footer>
+    </section>
+    <section id="detailPanel" class="theater-details liquid-strong" hidden aria-labelledby="detailTitle"><p class="theater-eyebrow">细节查阅</p><h2 id="detailTitle" tabindex="-1">工业账簿</h2><p>查阅销售、资源、覆盖建造和特殊地点。</p><div id="detailList"></div><button id="returnLesson" class="primary-button" type="button">返回讲解 →</button></section>
+  </main>
+  <div class="wide-window-notice" role="status">请使用宽度至少 1024px 的桌面浏览器打开。</div>
+  <script type="module" src="js/birmingham.js"></script>
+</body>
+</html>

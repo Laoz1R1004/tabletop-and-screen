@@ -1,6 +1,8 @@
 // Bump this version when changing the offline app shell. Never cache collection data.
-const CACHE = 'tabletop-screen-shell-v26';
+const CACHE = 'tabletop-screen-shell-v27';
 const FILES = [
+  'birmingham.html', 'css/birmingham.css', 'js/birmingham.js', 'js/birmingham-content.js',
+  'assets/birmingham/board.webp', 'assets/birmingham/player-board.webp',
   'js/facet-filters.js', 'css/filters.css',
   'js/collection-domain.js',
   'css/cloud.css', 'js/cloud-domain.js', 'js/cloud-protocol.js', 'js/cloud-sync.js', 'js/cloud-ui.js',
