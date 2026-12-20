@@ -158,3 +158,32 @@ body{background:radial-gradient(ellipse at 35% -20%,#292929,transparent 55%),#0b
   .game-tag,.card-status span{font-size:11px}
   .game-tags--card .game-tag{padding:0 4px}
 }
+
+/* Home cover editor */
+.home-brand .brand-lockup{margin-right:auto}
+#manageCovers{white-space:nowrap}
+#coverDialog{background:#171718;max-height:calc(100dvh - 36px);overflow:auto}
+#coverDialog:has(#coverSettings:not([hidden])){width:min(600px,94vw)}
+#coverDialog .dialog-head{margin-bottom:18px;align-items:center}
+#coverDialog h2,#coverHint,#coverError:empty{margin:0}
+#coverDialog button{min-height:44px;white-space:nowrap}
+#closeCovers{font:24px Arial}
+.cover-tabs{display:flex;gap:4px;padding:4px;background:#ffffff09;border-radius:12px}
+.cover-tabs button{flex:1;border-radius:9px;background:none;color:#bbb}
+.cover-tabs button[aria-pressed=true]{background:#eee;color:#111}
+#coverPreview{position:relative;inset:auto;aspect-ratio:2.25;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at top,#393939,#101010)}
+#coverPreview img{height:68%;top:16%}
+#coverPreview.portal-art--screen img{height:52%;top:24%}
+#coverFields{display:grid;gap:9px}
+#coverFields label{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;color:#ccc;font-size:14px}
+#coverFields select{width:100%;height:46px;min-width:0;padding:0 10px;border:1px solid #ffffff26;background:#212122;border-radius:8px;color:white;text-overflow:ellipsis;font-size:16px}
+#coverHint{color:#bbb;font-size:13px}
+#resetCovers{margin-right:auto}
+@media(max-width:600px){
+  .home-brand{gap:6px;flex-wrap:wrap}
+  .home-brand .icon-text-button span{display:none}
+  #manageCovers{padding:0 12px;font-size:14px}
+  #coverDialog{padding:16px}
+  #coverDialog .dialog-actions button{padding:0 12px}
+  #coverFields label{grid-template-columns:66px minmax(0,1fr)}
+}

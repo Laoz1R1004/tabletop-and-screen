@@ -1,7 +1,7 @@
 import {normalizeCollections} from './collection-domain.js';
 
 export function cloudState(state) {
-  return normalizeCollections({games:state.games, taxonomies:state.taxonomies,
+  return normalizeCollections({...(state.homeCovers ? {homeCovers:state.homeCovers} : {}),games:state.games, taxonomies:state.taxonomies,
     security:state.security, sessions:state.sessions || [],
     screen:{games:state.screen.games, wishlist:state.screen.wishlist || [],
       priorityPlayIds:state.screen.priorityPlayIds || [], taxonomies:state.screen.taxonomies}});
@@ -54,6 +54,13 @@ export function mergeCloud(base, local, remote) {
       wishlist:records(base.screen.wishlist,local.screen.wishlist,remote.screen.wishlist,'愿望单'),
       taxonomies:pick(base.screen.taxonomies,local.screen.taxonomies,remote.screen.taxonomies,'游戏分类'),
       priorityPlayIds:pick(base.screen.priorityPlayIds,local.screen.priorityPlayIds,remote.screen.priorityPlayIds,'最近优先玩')}};
+  if (base.homeCovers || local.homeCovers || remote.homeCovers) {
+    state.homeCovers = {};
+    for (const key of ['tabletop','screen']) {
+      state.homeCovers[key] = pick(base.homeCovers?.[key] ?? [], local.homeCovers?.[key] ?? [],
+        remote.homeCovers?.[key] ?? [], '首页封面/' + key);
+    }
+  }
   // A game removed on either side cannot remain as a dangling priority entry.
   const ids=new Set(state.screen.games.map(g=>g.id));
   state.screen.priorityPlayIds=state.screen.priorityPlayIds.filter(id=>ids.has(id));

@@ -33,6 +33,7 @@
         <img class="brand-mark" src="assets/brand-mark-ts.png" width="40" height="40" alt="" aria-hidden="true">
         <span><b>一桌·一屏</b><small>Tabletop &amp; Screen</small></span>
       </a>
+      <button id="manageCovers" class="secondary-button" type="button">管理封面</button>
     </header>
     <section class="portal-grid" aria-label="选择收藏版块">
       <a class="portal portal--table liquid-strong" href="tabletop.html">
@@ -56,35 +57,22 @@
     </section>
   </main>
   <div class="wide-window-notice" role="status">请使用宽度至少 1024px 的桌面浏览器打开。</div>
-  <script type="module">
-    import { loadState, getImage } from "./js/storage.js";
-    import './js/cloud-ui.js';
-    let revision = 0;
-    async function refreshHome() {
-      const current = ++revision;
-      const state = await loadState();
-      if (current !== revision) return;
-      for (const [games, count, selector] of [
-        [state.games, 'homeGameCount', '.portal-art--table'],
-        [state.screen.games, 'homeScreenCount', '.portal-art--screen']
-      ]) {
-        document.getElementById(count).textContent = games.length;
-        const art = document.querySelector(selector);
-        const ids = [...new Set(games.map(g => g.coverId).filter(Boolean))].slice(-3);
-        const covers = await Promise.all(ids.map(id => getImage(id).catch(() => null)));
-        if (current !== revision) return;
-        const images = covers.filter(Boolean).map(blob => {
-          const image = new Image();
-          image.alt = '';
-          image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
-          image.src = URL.createObjectURL(blob);
-          return image;
-        });
-        art.replaceChildren(...images);
-      }
-    }
-    refreshHome();
-    window.addEventListener('tts-cloud-applied', refreshHome);
-  </script>
+  <dialog class="app-dialog liquid-strong" id="coverDialog" aria-labelledby="coverTitle">
+    <div class="dialog-head"><h2 id="coverTitle">管理封面</h2><button class="square-button" id="closeCovers" aria-label="关闭">×</button></div>
+    <form id="coverUnlock">
+      <label><span id="coverPrompt">输入六位编辑密码</span><input type="password" name="pin" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required></label>
+      <label hidden id="confirmCoverPin"><span>确认编辑密码</span><input type="password" name="confirm" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <button class="primary-button">进入编辑</button>
+    </form>
+    <form id="coverSettings" hidden>
+      <div class="cover-tabs"><button type="button" data-library="tabletop">一桌</button><button type="button" data-library="screen">一屏</button></div>
+      <div id="coverPreview" class="portal-art" aria-hidden="true"></div>
+      <div id="coverFields"></div>
+      <p id="coverHint" role="status"></p>
+      <div class="dialog-actions"><button type="button" class="ghost-button" id="resetCovers">恢复默认</button><button type="button" class="ghost-button" id="cancelCovers">取消</button><button class="primary-button">保存</button></div>
+    </form>
+    <p class="form-error" role="alert" id="coverError"></p>
+  </dialog>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

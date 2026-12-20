@@ -319,6 +319,24 @@ async function mutateApp(change) {
     tx.onabort=tx.onerror=()=>{db.close();reject(failure || tx.error || Error('保存失败'));};
   });
 }
+export function saveHomeCovers(changes, baseline, pinHash) {
+  return mutateApp(state => {
+    if (!pinHash || state.security.pinHash !== pinHash) throw Error('编辑密码已更新，请重新打开管理面板');
+    state.homeCovers ??= {};
+    for (const key of ['tabletop', 'screen']) {
+      if (!Object.hasOwn(changes, key)) continue;
+      const ids = changes[key];
+      const games = key === 'screen' ? state.screen.games : state.games;
+      if (!same(state.homeCovers[key] ?? [], baseline?.[key] ?? []) ||
+          ids.length > 3 || new Set(ids).size !== ids.length ||
+          ids.some(id => !games.some(g => g.id === id && g.coverId))) {
+        throw Error('收藏或封面选择已变化，请取消后重新选择');
+      }
+      state.homeCovers[key] = [...ids];
+    }
+  });
+}
+
 export function saveSession(session, expectedRevision=session.revision) {
   const errors=validateSession(session);if(errors.length) return Promise.reject(Error(errors.join('；')));
   return mutateApp(state=>{
@@ -386,7 +404,7 @@ export async function applyCloudState(expected, incoming, images, meta, expected
           store.put(checkpoint,'cloud-checkpoint');
           if(meta.conflict)store.put(checkpoint,'cloud-conflict-'+crypto.randomUUID());
         };
-        const next={...current,...structuredClone(incoming),
+        const next={...current,homeCovers:undefined,...structuredClone(incoming),
           view:current.view, meta:{...current.meta,updatedAt:new Date().toISOString()},
           screen:{...current.screen,...structuredClone(incoming.screen),view:current.screen.view}};
         const checked=normalizeBackup({format:'tabletop-and-screen',version:1,state:next,images:[]}).state;
