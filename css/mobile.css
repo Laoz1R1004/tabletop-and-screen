@@ -119,32 +119,23 @@
   .portal-copy strong { font-size:76px; }
   .portal-copy span { margin-top:12px; font-size:14px; }
   .portal-action { font-size:14px; }
-  .wishlist-panel { padding:20px 16px; width:100%; }
-  .wishlist-head { gap:20px; padding-bottom:20px; }
-  .wishlist-head h2 { font-size:28px; }
-  .wishlist-tools { width:100%; min-width:0; }
-  .wishlist-tools > label { flex:1; min-width:0; }
-  .wishlist-tools .compact-field { min-width:0; width:100%; }
-  .wishlist-tools select { min-width:0; }
-  .wishlist-row { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:16px 12px; }
-  .wishlist-row__name { white-space:normal; overflow-wrap:anywhere; }
-  .wishlist-row__name strong { font-size:15px; }
-  .wishlist-row__price { font-size:14px; }
-  .wishlist-row__actions { grid-column:1/-1; }
-  .wishlist-row--editing { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .wishlist-row--editing > label:first-child { grid-column:1/-1; }
+  .wishlist-panel, .priority-play { padding:18px 14px; }
+  .wishlist-row--editing { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .wishlist-row--editing > label:first-child, .wishlist-row--editing .wishlist-row__actions { grid-column:1/-1; }
   .wishlist-row--editing input, .wishlist-row--editing select { font-size:16px; }
-  .wishlist-row--editing .wishlist-row__actions { justify-content:stretch; }
   .wishlist-row--editing .wishlist-row__actions button { flex:1; }
-  .priority-play { padding:20px 16px; }
-  .priority-play__head { align-items:stretch; flex-direction:column; gap:16px; }
-  .priority-play__add { max-width:none; width:100%; }
   .priority-play__add select { width:0; font-size:16px; }
-  .priority-play__list { grid-template-columns:1fr; }
-  .priority-play__row { grid-template-columns:20px 40px minmax(0,1fr); gap:8px; padding:12px; }
-  .priority-play__cover { width:40px; height:44px; }
-  .priority-play__actions { grid-column:3; justify-content:flex-end; gap:8px; }
-  .priority-play__actions .square-button { width:44px; height:44px; }
+  .priority-play__list { grid-template-columns:1fr; gap:8px; }
+  .priority-play__row { grid-template-columns:22px min(30%,140px) minmax(0,1fr); gap:10px; padding:10px; }
+  @media (max-width:640px) {
+    .wishlist-head, .priority-play__head { flex-direction:column; align-items:stretch; gap:12px; }
+    .wishlist-tools .compact-field, .wishlist-tools select { min-width:0; flex:1; }
+    .wishlist-list, .is-editing .wishlist-list { --cols:minmax(0,1fr) auto; margin-top:14px; }
+    .wish-columns, .wishlist-row { gap:10px; padding:12px 6px; }
+    .wish-columns span:nth-child(3) { display:none; }
+    .wishlist-row__actions { grid-column:1/-1; }
+    .wishlist-row__name strong, .wishlist-row__price { font-size:15px; }
+  }
   .sessions-intro { flex-direction:column; align-items:stretch; gap:20px; margin-bottom:24px; }
   .sessions-intro h1 { font-size:32px; }
   .sessions-workspace { grid-template-columns:minmax(0,1fr); gap:24px; }

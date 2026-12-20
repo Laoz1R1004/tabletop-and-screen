@@ -97,8 +97,8 @@
     <form id="pinForm" method="dialog">
       <div class="dialog-head"><h2 id="pinTitle">进入编辑模式</h2><button class="square-button" value="cancel" type="submit" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <p id="pinDescription">输入 6 位数字密码。</p>
-      <label><span>密码</span><input id="pinInput" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
-      <label id="pinConfirmField" hidden><span>再次输入</span><input id="pinConfirmInput" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+      <label><span>密码</span><input id="pinInput" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+      <label id="pinConfirmField" hidden><span>再次输入</span><input id="pinConfirmInput" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
       <p id="pinError" class="form-error" role="alert"></p>
       <button class="primary-button" value="default" type="submit">确认</button>
     </form>

@@ -10,6 +10,25 @@ gate.innerHTML=`<form class="liquid-strong" aria-label="打开收藏"><h1>一桌
   <button class="primary-button" type="submit">打开收藏</button>
   <p class="collection-login-error" role="status"></p><small>此设备会记住登录，下次直接进入。</small></form>`;
 document.body.append(gate);
+const cancel=document.querySelector('#pinForm button[value=cancel]');
+if(cancel) {
+  cancel.type='button';
+  cancel.onclick=()=>cancel.closest('dialog').close('cancel');
+}
+
+// Keep native password fields for keyboard, autofill and validation.
+for (const input of document.querySelectorAll('input[type="password"]')) {
+  const field=document.createElement('span');
+  field.className='pin-mask';
+  const stars=document.createElement('b');
+  stars.setAttribute('aria-hidden','true');
+  input.replaceWith(field);
+  field.append(input,stars);
+  const refresh=()=>{ stars.textContent='*'.repeat(input.value.length); };
+  for(const event of ['input','change','focus']) input.addEventListener(event,refresh);
+  input.closest('dialog')?.addEventListener('close',()=>{input.value='';refresh();});
+  refresh();
+}
 const notice=document.createElement('p');notice.className='collection-status';notice.setAttribute('role','status');notice.hidden=true;document.body.append(notice);
 let submitting=false;
 let loaded=false;
@@ -19,7 +38,7 @@ function render() {
   gate.hidden=state.kind!=='login' && (loaded || !['loading','syncing','error'].includes(state.kind));
   const needsPassword=state.kind==='login';
   gate.querySelector('label').hidden=!needsPassword;
-  gate.querySelector('input').hidden=!needsPassword;
+  gate.querySelector('.pin-mask').hidden=!needsPassword;
   gate.querySelector('button').hidden=!needsPassword;
   gate.querySelector('small').hidden=!needsPassword;
   gate.querySelector('form > p').textContent=needsPassword?'输入现有六位密码，打开你的收藏。':'正在打开你的收藏…';
@@ -33,7 +52,7 @@ function render() {
 gate.querySelector('form').onsubmit=async event=>{
   event.preventDefault();if(submitting)return;submitting=true;
   const button=gate.querySelector('button');button.disabled=true;
-  try {await loginCloud(gate.querySelector('input').value);gate.querySelector('input').value='';render();}
+  try {await loginCloud(gate.querySelector('input').value);gate.querySelector('input').value='';gate.querySelector('.pin-mask b').textContent='';render();}
   catch(error){gate.querySelector('.collection-login-error').textContent=error.message;}
   finally {submitting=false;button.disabled=false;}
 };
