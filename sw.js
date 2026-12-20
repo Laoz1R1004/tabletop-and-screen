@@ -1,5 +1,5 @@
 // Bump this version when changing the offline app shell. Never cache collection data.
-const CACHE = 'tabletop-screen-shell-v29';
+const CACHE = 'tabletop-screen-shell-v30';
 const FILES = [
   'birmingham.html', 'css/birmingham.css', 'js/birmingham.js', 'js/birmingham-content.js',
   'assets/birmingham/board.webp', 'assets/birmingham/player-board.webp',
@@ -13,7 +13,7 @@ const FILES = [
   'assets/arnak/guardian.webp', 'assets/arnak/site.webp', 'assets/arnak/assistant.webp', 'assets/arnak/moon-staff.webp',
   'assets/arnak/coin.webp', 'assets/arnak/compass.webp', 'assets/arnak/tablet.webp', 'assets/arnak/arrowhead.webp',
   'assets/arnak/jewel.webp', 'assets/arnak/idols.webp', 'assets/arnak/item.webp', 'assets/arnak/artifact.webp', 'assets/arnak/archaeologists.webp',
-  'index.html', 'tabletop.html', 'screen.html', 'css/styles.css',
+  'index.html', 'tabletop.html', 'screen.html', 'css/styles.css', 'css/gallery.css',
   'js/font-ready.js', 'js/dialog-position.js',
   'sessions.html', 'css/sessions.css', 'js/sessions.js', 'js/session-domain.js',
   'personality.html', 'css/personality.css', 'js/personality.js', 'js/personality-domain.js', 'data/personality-question-bank.json',

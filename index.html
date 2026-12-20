@@ -10,6 +10,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-ts.png">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/mobile.css" media="(max-width:1023px)">
+  <link rel="stylesheet" href="css/gallery.css">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon-ts.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -56,13 +57,34 @@
   </main>
   <div class="wide-window-notice" role="status">请使用宽度至少 1024px 的桌面浏览器打开。</div>
   <script type="module">
-    import { loadState } from "./js/storage.js";
+    import { loadState, getImage } from "./js/storage.js";
     import './js/cloud-ui.js';
-    function updateCounts() {loadState().then((state) => {
-      document.getElementById("homeGameCount").textContent = state.games.length;
-      document.getElementById("homeScreenCount").textContent = state.screen.games.length;
-    });}
-    updateCounts();window.addEventListener('tts-cloud-applied',updateCounts);
+    let revision = 0;
+    async function refreshHome() {
+      const current = ++revision;
+      const state = await loadState();
+      if (current !== revision) return;
+      for (const [games, count, selector] of [
+        [state.games, 'homeGameCount', '.portal-art--table'],
+        [state.screen.games, 'homeScreenCount', '.portal-art--screen']
+      ]) {
+        document.getElementById(count).textContent = games.length;
+        const art = document.querySelector(selector);
+        const ids = [...new Set(games.map(g => g.coverId).filter(Boolean))].slice(-3);
+        const covers = await Promise.all(ids.map(id => getImage(id).catch(() => null)));
+        if (current !== revision) return;
+        const images = covers.filter(Boolean).map(blob => {
+          const image = new Image();
+          image.alt = '';
+          image.onload = image.onerror = () => URL.revokeObjectURL(image.src);
+          image.src = URL.createObjectURL(blob);
+          return image;
+        });
+        art.replaceChildren(...images);
+      }
+    }
+    refreshHome();
+    window.addEventListener('tts-cloud-applied', refreshHome);
   </script>
 </body>
 </html>
