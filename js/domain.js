@@ -1,11 +1,11 @@
 import { defaultScreen } from './screen-domain.js';
 import { validateSession } from './session-domain.js';
-import {COLLECTION_TYPES, normalizeCollections} from './collection-domain.js';
+import {COLLECTION_TYPES, DESIGN_SCHOOLS, normalizeCollections} from './collection-domain.js';
 
 const DEFAULT_TAXONOMIES = {
   itemType: ["桌游", "收藏类"],
   collectionType: COLLECTION_TYPES,
-  designSchool: ["美式", "德式", "毛线", "混合", "社交"],
+  designSchool: DESIGN_SCHOOLS,
   mechanisms: ["DBG", "PBG", "吹牛", "赌博", "身份", "推理", "拍卖", "成套收集", "板块放置", "工人放置", "类棋牌", "轮抽", "区域控制", "谈判", "骰子放置", "线路搭建", "行动编程", "引擎构筑", "RPG", "手牌管理", "非对称", "传承"],
   interaction: ["个人竞争", "团队竞争", "合作", "半合作"],
   themes: []
