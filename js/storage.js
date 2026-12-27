@@ -277,6 +277,8 @@ export async function restoreBackup(payload, onProgress = () => {}) {
     const imageStore = transaction.objectStore("images");
     transaction.objectStore("drafts").clear();
     imageStore.clear();
+    // Restored backups may reuse an ID for different bytes.
+    stateStore.delete('verified-images');
     stateStore.put(normalized.state, "app");
     touchLocalRevision(stateStore);
     imageRecords.forEach((image) => imageStore.put(image));
@@ -381,6 +383,16 @@ export async function snapshotCover(id) {
 export const loadCloudMeta = () => transact('state','readonly',store=>store.get('cloud-sync'));
 export const saveCloudMeta = meta => transact('state','readwrite',store=>store.put(meta,'cloud-sync'));
 export const loadCloudCheckpoint = () => transact('state','readonly',store=>store.get('cloud-checkpoint'));
+export async function rememberVerifiedImages(images, revision) {
+  await transact('state','readwrite',store=>{
+    const read=store.get('local-revision');
+    read.onsuccess=()=>{
+      if ((read.result || 0)===revision) store.put(images,'verified-images');
+    };
+  });
+}
+export const verifiedImages = () => transact('state','readonly',store=>store.get('verified-images'));
+export const imageKeys = () => transact('images','readonly',store=>store.getAllKeys());
 export const listImageRecords = () => transact('images','readonly',store=>store.getAll());
 export const loadLocalRevision = async () => (await transact('state','readonly',store=>store.get('local-revision'))) || 0;
 
@@ -409,6 +421,7 @@ export async function applyCloudState(expected, incoming, images, meta, expected
           screen:{...current.screen,...structuredClone(incoming.screen),view:current.screen.view}};
         const checked=normalizeBackup({format:'tabletop-and-screen',version:1,state:next,images:[]}).state;
         store.put(checked,'app');store.put(meta,'cloud-sync');
+        store.put(meta.document.images,'verified-images');
         touchLocalRevision(store);
         for(const image of images)tx.objectStore('images').put(image);
       } catch(error) {failure=error;tx.abort();}

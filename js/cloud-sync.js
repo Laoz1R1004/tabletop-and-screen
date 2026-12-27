@@ -1,5 +1,5 @@
 import {cloudState, coverIds, same, mergeCloud, mergeImages} from './cloud-domain.js';
-import {loadState, listImageRecords, loadCloudMeta, applyCloudState, loadLocalRevision} from './storage.js';
+import {loadState, rememberVerifiedImages, verifiedImages, imageKeys, getImage, loadCloudMeta, applyCloudState, loadLocalRevision} from './storage.js';
 import {digest, validateDocument} from './cloud-protocol.js';
 
 const ENDPOINT='https://tabletop-screen-sync.pages.dev/api/sync';
@@ -33,39 +33,59 @@ async function request(key,query='',options={}) {
     response=await fetch(ENDPOINT+query,{...options,
       headers:{...options.headers,Authorization:`Bearer ${key}`},signal:AbortSignal.timeout(60000)});
   } catch(error) {
-    throw Error(`${stage}失败：${error.name==='TimeoutError'?'请求超时':'网络请求未完成（Load failed）'}。本地收藏已保留。`);
+    throw Object.assign(Error(`${stage}失败：${error.name==='TimeoutError'?'请求超时':'网络请求未完成（Load failed）'}。本地收藏已保留。`),{transient:true});
   }
   if (response.status===409) throw Error('REMOTE_CHANGED');
   if(response.status===401){localStorage.removeItem(CREDENTIAL);report('login','请验证密码');throw Error('请重新验证密码');}
   if (!response.ok) {
     const data=await response.json().catch(()=>({}));
-    throw Error(({UNAUTHORIZED:'请重新验证密码',IMAGE_BUDGET_EXCEEDED:'云端图片达到100 MB预算，本地修改已保留',
-      IMAGE_SIZE_LIMIT:'单张图片超过8 MB，本地修改已保留',REQUEST_TOO_LARGE:'收藏数据超过云端单次容量限制'})[data.error] || '云端暂不可用，本地收藏保持不变');
+    throw Object.assign(Error(({UNAUTHORIZED:'请重新验证密码',IMAGE_BUDGET_EXCEEDED:'云端图片达到100 MB预算，本地修改已保留',
+      IMAGE_SIZE_LIMIT:'单张图片超过8 MB，本地修改已保留',REQUEST_TOO_LARGE:'收藏数据超过云端单次容量限制'})[data.error] || '云端暂不可用，本地收藏保持不变'),{transient:response.status>=500 && !data.error});
   }
   return response;
 }
 export async function inspectCloud(key) {
-  const remote=await (await request(key)).json();
+  let remote;
+  for (let attempt=0;attempt<3;attempt++) {
+    try { remote=await (await request(key)).json(); break; }
+    catch (error) {
+      if (attempt===2 || !navigator.onLine || !isConnected() || (!error.transient && error.name!=='TypeError')) throw error;
+      await new Promise(resolve=>setTimeout(resolve,600*2**attempt));
+    }
+  }
   if (!Number.isSafeInteger(remote.revision) || remote.revision<0 || (remote.document && !validateDocument(remote.document)))throw Error('云端数据格式无效');
   return remote;
 }
+// Covers get a new ID on replacement. A restore invalidates the index atomically.
 async function localImages(state) {
-  const records=await listImageRecords(), byId=new Map(records.map(i=>[i.id,i])), manifest=[];
-  for(const id of coverIds(state)) {
-    const record=byId.get(id);
-    if(!record)throw Error('本地封面缺失，请恢复完整备份后再同步');
-    manifest.push({id,hash:await digest(await record.original.arrayBuffer()),
-      bytes:record.original.size,mime:record.original.type || record.type});
+  const [index, keys] = await Promise.all([verifiedImages(), imageKeys()]);
+  const verified = new Map((index || []).map(item=>[item.id,item]));
+  const present = new Set(keys), manifest=[];
+  for (const id of coverIds(state)) {
+    if (!present.has(id)) throw Error('本地封面缺失，请恢复完整备份后再同步');
+    if (verified.has(id)) {
+      manifest.push(verified.get(id));
+      continue;
+    }
+    const original=await getImage(id,'original');
+    if (!original) throw Error('LOCAL_CHANGED');
+    manifest.push({id,hash:await digest(await original.arrayBuffer()),bytes:original.size,mime:original.type});
   }
-  return {byId,manifest};
+  return {manifest,indexed:!!index};
 }
+
+// Keep verified blobs only for this device session and unfinished remote revision.
+const pendingImages=new Map();
+let pendingRevision, pendingKey;
 async function downloadImage(key,item,index,total) {
   for(let attempt=0;attempt<3;attempt++) {
     try {
       const blob=await (await request(key,`?image=${item.hash}`)).blob();
       if(blob.size!==item.bytes || await digest(await blob.arrayBuffer())!==item.hash)
         throw Error('IMAGE_INCOMPLETE');
-      return new Blob([blob],{type:item.mime});
+      const original=new Blob([blob],{type:item.mime});
+      pendingImages.set(item.hash,original);
+      return original;
     } catch(error) {
       // Downloads are immutable and safe to retry. Do not retry authentication errors.
       if(error.message.includes('验证密码'))throw error;
@@ -76,7 +96,12 @@ async function downloadImage(key,item,index,total) {
   }
 }
 async function prepared(state,selectedImages,localImages,remote,key) {
-  const {byId,manifest}=localImages;
+  if (pendingRevision!==remote.revision || pendingKey!==key) {
+    pendingImages.clear();
+    pendingRevision=remote.revision;
+    pendingKey=key;
+  }
+  const {manifest}=localImages;
   const localHashes=new Map(manifest.map(i=>[i.id,i.hash]));
   const available=new Map(selectedImages.map(i=>[i.id,i]));
   const complete=new Set((remote.document?.images || []).map(i=>i.hash));
@@ -85,22 +110,27 @@ async function prepared(state,selectedImages,localImages,remote,key) {
   const transfers=new Map();
   let cursor=0,finished=0;
   async function prepareOne(n) {
-    const id=ids[n], local=byId.get(id), known=available.get(id);
-    if (local && known && localHashes.get(id)===known.hash) {
+    const id=ids[n], known=available.get(id);
+    if (known && localHashes.get(id)===known.hash) {
       const item=known;
       if (!complete.has(item.hash)) {
-        if(!transfers.has(item.hash))transfers.set(item.hash,request(key,`?image=${item.hash}`,{method:'PUT',headers:{'x-image-type':item.mime},body:local.original}));
+        if (!transfers.has(item.hash)) transfers.set(item.hash,(async()=>{
+          const original=await getImage(id,'original');
+          if (!original || original.size!==item.bytes || await digest(await original.arrayBuffer())!==item.hash) throw Error('LOCAL_CHANGED');
+          return request(key,`?image=${item.hash}`,{method:'PUT',headers:{'x-image-type':item.mime},body:original});
+        })());
         await transfers.get(item.hash);
         complete.add(item.hash);
       }
       images[n]=item;
     } else if (known) {
-      if(!transfers.has(known.hash))transfers.set(known.hash,downloadImage(key,known,n+1,ids.length));
+      if(!transfers.has(known.hash))transfers.set(known.hash,pendingImages.get(known.hash) || downloadImage(key,known,n+1,ids.length));
       const original=await transfers.get(known.hash);
       downloaded.push({id,name:'cover',type:known.mime,original,thumbnail:original});
       images[n]=known;
     } else throw Error('封面文件缺失，本地收藏保持不变');
-    report('syncing',`正在同步封面 ${++finished} / ${ids.length}`);
+    finished++;
+    if (finished===ids.length || finished%5===0) report('syncing',`正在同步封面 ${finished} / ${ids.length}`);
   }
   // Bound memory and connections on phones; finish all workers before returning an error.
   const workers=await Promise.allSettled(Array.from({length:Math.min(3,ids.length)},async()=>{
@@ -114,7 +144,7 @@ async function exchange(key) {
   const identity='tabletop-screen-shared-collection';
   const localRevision=await loadLocalRevision();
   const local=cloudState(await loadState());
-  const meta=await loadCloudMeta(), remote=await inspectCloud(key);
+  const [meta,remote]=await Promise.all([loadCloudMeta(),inspectCloud(key)]);
   // A new device always reads the canonical collection; it never uploads an empty library.
   const source=!meta?.document ? (remote.document?'remote':'local') : null;
   const files=await localImages(local);
@@ -125,6 +155,12 @@ async function exchange(key) {
     next=remote.document.state;selectedImages=remote.document.images;
   } else {
     if(!remote.document)throw Error('云端收藏暂时不可用，本地收藏已保留');
+    if(same(local,remote.document.state) && same(files.manifest,remote.document.images) && remote.revision===meta.revision) {
+      if(await loadLocalRevision()!==localRevision)throw Error('LOCAL_CHANGED');
+      if (!files.indexed) await rememberVerifiedImages(files.manifest,localRevision);
+      pendingImages.clear();
+      report('synced','已同步', {imageBytes:remote.imageBytes,imageBudget:remote.imageBudget});return;
+    }
     const merged=mergeCloud(meta.document.state,local,remote.document.state);
     const imageMerge=mergeImages(meta.document.images,files.manifest,remote.document.images);
     if (merged.conflicts.length || imageMerge.conflicts.length) {
@@ -135,10 +171,7 @@ async function exchange(key) {
     } else {
       next=merged.state;selectedImages=imageMerge.images;
     }
-    if(same(local,remote.document.state) && same(files.manifest,remote.document.images) && remote.revision===meta.revision) {
-      if(await loadLocalRevision()!==localRevision)throw Error('LOCAL_CHANGED');
-      report('synced','已同步', {imageBytes:remote.imageBytes,imageBudget:remote.imageBudget});return;
-    }
+
   }
   const {document,downloaded}=await prepared(next,selectedImages,files,remote,key);
   // Check both the local state and the user's connection before publishing changes.
@@ -152,13 +185,14 @@ async function exchange(key) {
   }
   if(blocked())throw Error('LOCAL_CHANGED');
   await applyCloudState(local,next,downloaded,{identity,revision,document,conflict},localRevision);
+  pendingImages.clear();
   window.dispatchEvent(new Event('tts-cloud-applied'));
   channel?.postMessage('applied');
   report('synced','已同步', {imageBytes:remote.imageBytes,imageBudget:remote.imageBudget});
 }
 export async function syncCloud() {
   if(running || paused || !isConnected() || document.hidden)return;
-  if(blocked()) {report('waiting','编辑完成后自动同步');return;}
+  if(blocked()) return;
   if(!navigator.onLine) {report('offline','离线可编辑，联网后自动同步');return;}
   running=true;
   try {report('syncing','正在检查云端');await exchange(localStorage.getItem(CREDENTIAL));}
