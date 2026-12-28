@@ -1,5 +1,5 @@
 // Bump this version when changing the offline app shell. Never cache collection data.
-const CACHE = 'tabletop-screen-shell-v36';
+const CACHE = 'tabletop-screen-shell-v37';
 const FILES = [
   'birmingham.html', 'css/birmingham.css', 'js/birmingham.js', 'js/birmingham-diagrams.js', 'js/birmingham-content.js',
   'assets/birmingham/board.webp', 'assets/birmingham/player-board.webp',
@@ -30,7 +30,7 @@ const FILES = [
 const urls = new Set(FILES.map(file => new URL(file, self.registration.scope).href));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(
-    [...urls].map(url => new Request(url, {cache: 'reload'}))
+    [...urls].map(url => new Request(url.endsWith('/birmingham.html') ? url + '?v=36' : url, {cache: 'reload'}))
   )).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
@@ -50,7 +50,7 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(CACHE);
     // The shell is versioned and installed atomically. Reuse fonts/scripts immediately;
     // a new service-worker version supplies the next complete shell.
-    const cached=await cache.match(url.href);
+    const cached=await cache.match(url.href, {ignoreSearch:true});
     if(cached)return cached;
     try {
       const response = await fetch(event.request, {cache: 'no-cache'});
