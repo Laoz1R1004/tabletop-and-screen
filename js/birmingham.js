@@ -1,154 +1,105 @@
 import {chapters, details, scenes} from './birmingham-content.js';
-
-const $ = id => document.getElementById(id);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let sceneIndex = 0;
-let beat = 0;
-let timer;
-let paused = false;
-
-const index = $('chapterNav');
-chapters.forEach((chapter, number) => {
-  const group = document.createElement('section');
-  group.className = 'chapter-group';
-  const heading = document.createElement('h2');
-  heading.textContent = chapter;
-  group.append(heading);
-  const entries = scenes.map((scene, i) => [scene, i]).filter(([scene]) => scene[1] === number);
-  if (entries.length) {
-    entries.forEach(([scene, i]) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = scene[2];
-      button.dataset.scene = i;
-      button.onclick = () => navigate(scene[0]);
-      group.append(button);
-    });
-  }
-  if (number === chapters.length - 1) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = '打开工业账簿';
-    button.dataset.details = '';
-    button.onclick = () => navigate('details');
-    group.append(button);
-  }
-  index.append(group);
+import {diagram} from './birmingham-diagrams.js';
+const $=id=>document.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let section=0, step=0, timer, playing=false, stopped=false, backHash='';
+const drawer=$('drawer');
+const pad=n=>String(n).padStart(2,'0');
+function button(parent,html,fn){
+ const b=document.createElement('button');
+ b.innerHTML=html;b.onclick=fn;parent.append(b);return b;
+}
+const acts=chapters.map((name,i)=>{
+ const title='<b>'+pad(i+1)+'</b>'+name;
+ const start=scenes.findIndex(s=>s[1]===i);
+ const act=button($('acts'),title,()=>go(start));
+ const heading=document.createElement('h3');
+ heading.innerHTML=title;$('chapterNav').append(heading);
+ scenes.forEach(([,,title],n)=>{
+   if(scenes[n][1]===i)button($('chapterNav'),title,()=>go(n)).dataset.scene=n;
+ });
+ return act;
 });
-
-for (const [id, title, text] of details) {
-  const entry = document.createElement('details');
-  entry.id = 'detail-' + id;
-  const label = document.createElement('summary');
-  const body = document.createElement('p');
-  label.textContent = title;
-  body.textContent = text;
-  entry.append(label, body);
-  $('detailList').append(entry);
+for(const [id,title,text] of details){
+ const entry=document.createElement('details');entry.id='detail-'+id;
+ entry.innerHTML='<summary>'+title+'</summary><p>'+text+'</p>';
+ $('detailList').append(entry);
 }
-
-function draw() {
-  const [id,,,,steps] = scenes[sceneIndex];
-  const [, ...labels] = steps[beat];
-  const playerBoard = id === 'develop' || id === 'player-area' || (id === 'build' && beat === 2) || (id === 'opening' && beat === 0);
-  const asset = playerBoard ? 'player-board' : 'board';
-  const label = playerBoard ? '原版玩家板 · 产业目录与成本' : id === 'board' ? '原版伯明翰地图 · 城市与线路' : id === 'market' ? '原版版图 · 商人与市场区域' : '原版夜面地图';
-  $('stageVisual').classList.remove('is-paused');
-  $('stageVisual').innerHTML = `<div class="brass-map"><img src="assets/birmingham/${asset}.webp" alt="${label}"><div class="brass-map-label">${label}</div></div><ol class="brass-flow"></ol>`;
-  labels.forEach(label => {
-    const item = document.createElement('li');
-    item.textContent = label;
-    $('stageVisual').querySelector('.brass-flow').append(item);
-  });
-  $('stageStatus').textContent = (beat + 1) + ' / ' + steps.length;
-  $('sceneText').querySelectorAll('.narration-beat').forEach((line, i) => {
-    line.classList.toggle('is-active', i === beat);
-    line.classList.toggle('is-past', i < beat);
-  });
-}
-
-function schedule() {
-  clearTimeout(timer);
-  const done = beat === scenes[sceneIndex][4].length - 1;
-  $('pause').textContent = reduced.matches ? '下一步演示' : paused ? '继续动画' : '暂停动画';
-  $('pause').disabled = done;
-  $('animationStatus').textContent = done ? '本节结束' : reduced.matches ? '静态演示' : paused ? '已暂停' : '演示中';
-  if (!done && !paused && !reduced.matches && !$('lesson').hidden) {
-    timer = setTimeout(() => { beat++; draw(); schedule(); }, 7500);
-  }
-}
-
-function render(hash, focus = false) {
-  clearTimeout(timer);
-  const inDetails = hash.split('/')[0] === 'details';
-  $('lesson').hidden = inDetails;
-  $('detailPanel').hidden = !inDetails;
-  if (!inDetails) {
-    const found = scenes.findIndex(scene => scene[0] === hash);
-    if (found >= 0) sceneIndex = found;
-  }
-  index.querySelectorAll('button').forEach(button => {
-    const active = inDetails ? 'details' in button.dataset : Number(button.dataset.scene) === sceneIndex;
-    if (active) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
-  });
-  if (inDetails) {
-    const entry = $('detail-' + hash.split('/')[1]);
-    if (entry) entry.open = true;
-    if (focus) (entry?.querySelector('summary') || $('detailTitle')).focus();
-    return;
-  }
-
-  const [, chapter, title, prelude, steps, takeaway, detail] = scenes[sceneIndex];
-  beat = 0;
-  paused = false;
-  $('chapterLabel').textContent = chapters[chapter];
-  $('sceneCount').textContent = (sceneIndex + 1) + ' / ' + scenes.length;
-  $('stageLabel').textContent = detail ? '随时查阅 · 工业账簿' : '原版配件 · 四人讲解';
-  $('stageCaption').textContent = '地图与玩家板节选自 Roxley 基础版规则书。下方为讲解示意。';
-  $('lessonTitle').textContent = title;
-  $('scenePrelude').textContent = prelude;
-  $('takeaway').textContent = takeaway;
-  $('sceneText').replaceChildren(...steps.map(([text], i) => {
-    const row = document.createElement('div');
-    row.className = 'narration-beat';
-    const step = document.createElement('span');
-    const paragraph = document.createElement('p');
-    step.textContent = String(i + 1).padStart(2, '0');
-    paragraph.textContent = text;
-    row.append(step, paragraph);
-    return row;
-  }));
-  $('relatedDetail').hidden = !detail;
-  $('relatedDetail').onclick = () => navigate('details/' + detail);
-  $('previous').disabled = sceneIndex === 0;
-  $('next').textContent = sceneIndex === scenes.length - 1 ? '前往细节查阅 →' : '下一节 →';
-  draw();
-  schedule();
-  if (focus) $('lessonTitle').focus();
-}
-
-function navigate(hash) {
-  history.replaceState(null, '', '#' + hash);
-  render(hash, true);
-}
-
-$('previous').onclick = () => navigate(scenes[sceneIndex - 1][0]);
-$('next').onclick = () => navigate(scenes[sceneIndex + 1]?.[0] || 'details');
-$('returnLesson').onclick = () => navigate(scenes[sceneIndex][0]);
-$('replay').onclick = () => { beat = 0; paused = false; draw(); schedule(); };
-$('pause').onclick = () => {
-  if (reduced.matches) { beat++; draw(); }
-  else {
-    paused = !paused;
-    $('stageVisual').classList.toggle('is-paused', paused);
-  }
-  schedule();
-};
-reduced.addEventListener('change', schedule);
-window.addEventListener('hashchange', () => render(location.hash.slice(1)));
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !$('lesson').hidden) { paused = true; schedule(); }
+const cues=[0,1,2].map(i=>{
+ const b=button($('cues'),'',()=>go(section,i));
+ b.setAttribute('aria-label','第 '+(i+1)+' 步');return b;
 });
-window.addEventListener('pagehide', () => clearTimeout(timer));
-render(location.hash.slice(1));
+function mark(list,selected){
+ list.forEach((b,i)=>i===selected?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+}
+function schedule(){
+ clearTimeout(timer);
+ if(step===2)playing=false;
+ $('pause').disabled=reduced.matches||step===2;
+ $('pause').textContent=playing?'暂停':'自动演示';
+ $('animationStatus').textContent=playing?'演示中':stopped?'已暂停':'手动讲解';
+ if(playing)timer=setTimeout(()=>go(section,step+1,true),Math.max(7200,$('sceneText').textContent.length*250));
+}
+function go(n,i=0,auto=false,write=true){
+ if(n<0||i<0||i>2)return;
+ if(n>=scenes.length){openPanel(true);return;}
+ if(drawer.open)closePanel();
+ section=n;step=i;playing=auto;stopped=false;
+ const [id,act,title,topic,steps,note,detail]=scenes[n];
+ const [line,key,caption]=steps[i];
+ if(write)history.replaceState(null,'','#'+id+(i?'/'+(i+1):''));
+ mark(acts,act);mark(document.querySelectorAll('[data-scene]'),n);mark(cues,i);
+ $('chapterLabel').textContent=topic;
+ $('lessonTitle').textContent=title;
+ $('sceneText').textContent=line;
+ $('takeaway').textContent=note;
+ $('stageVisual').innerHTML=diagram(key,caption);
+ $('stageVisual').classList.toggle('map',!!$('stageVisual').querySelector('image'));
+ document.querySelector('figcaption').textContent=caption;
+ $('relatedDetail').hidden=!detail;
+ $('relatedDetail').onclick=()=>openPanel(true,detail);
+ $('stageStatus').textContent=(i+1)+' / 3';
+ $('sceneCount').textContent='第 '+(n+1)+' / '+scenes.length+' 节';
+ $('previous').disabled=n===0;
+ $('stepBack').disabled=!i&&!n;
+ $('stepNext').textContent=i<2?'下一步 →':n===scenes.length-1?'回到开场':scenes[n+1][1]!==act?'下一幕 →':'下一节 →';
+ schedule();
+ if(!auto&&window.scrollY>0)window.scrollTo(0,0);
+}
+function openPanel(rules,detail){
+ playing=false;schedule();backHash=location.hash.startsWith('#details')?'#story':location.hash;
+ $('drawerTitle').textContent=rules?'规则速查':'讲解目录';
+ $('chapterNav').hidden=rules;$('detailList').hidden=!rules;
+ if(rules)history.replaceState(null,'','#details'+(detail?'/'+detail:''));
+ document.body.style.overflow='hidden';drawer.showModal();drawer.scrollTop=0;
+ const target=detail&&$('detail-'+detail);
+ if(target){target.open=true;target.scrollIntoView({block:'start'});}
+ else if(!rules)$('chapterNav').querySelector('[aria-current]')?.scrollIntoView({block:'center'});
+}
+function closePanel(){document.body.style.overflow='';if(location.hash.startsWith('#details'))history.replaceState(null,'',backHash||'#story');drawer.close();}
+drawer.oncancel=e=>{e.preventDefault();closePanel();};
+$('directory').onclick=()=>openPanel(false);
+$('lookup').onclick=()=>openPanel(true);
+$('returnLesson').onclick=closePanel;
+$('stepNext').onclick=()=>step<2?go(section,step+1):go((section+1)%scenes.length);
+$('stepBack').onclick=()=>step?go(section,step-1):go(section-1,2);
+$('previous').onclick=()=>go(section-1);
+$('next').onclick=()=>go(section+1);
+$('replay').onclick=()=>go(section);
+$('pause').onclick=()=>{playing=!playing;stopped=!playing;schedule();};
+$('fullscreen').hidden=!document.fullscreenEnabled;
+$('fullscreen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.addEventListener('keydown',e=>{
+ if(drawer.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();$(e.key==='ArrowRight'?'stepNext':'stepBack').click();}
+});
+function stop(){if(playing){playing=false;stopped=true;schedule();}}
+reduced.addEventListener('change',()=>{stop();schedule();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+window.addEventListener('pagehide',stop);
+function route(){
+ const [id,num]=location.hash.slice(1).split('/');
+ go(Math.max(0,scenes.findIndex(s=>s[0]===id)),['2','3'].includes(num)?Number(num)-1:0,false,false);
+ if(id==='details')openPanel(true,num);
+}
+window.addEventListener('hashchange',route);route();
