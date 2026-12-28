@@ -1,3 +1,6 @@
+import {catalog} from './lesson-index.js';
+const normalize=s=>s.trim().replaceAll('：',':');
+const guides=new Map(Object.entries(catalog).map(([id,[name,edition]])=>[normalize(name),{edition,href:'lesson.html?game='+id}]));
 // Add a published theater here when another game receives its own lesson.
 const theaters = [
   {name:/^(?:(?:工业革命|工業革命)[\s:：·－—-]*伯明翰|伯明翰|brass[\s:：-]+birmingham)(?=$|[\s（(·:/\-])/i, href:'birmingham.html?v=36', edition:'基础版 · 四人讲解'},
@@ -7,5 +10,5 @@ const theaters = [
 
 export function ruleTheaterFor(game) {
   if (game.itemType === 'collection' || /卡牌|card\s*game/i.test(`${game.name} ${game.version || ''}`)) return null;
-  return theaters.find(theater => theater.name.test(String(game.name || '').trim())) || null;
+  return guides.get(normalize(String(game.name||""))) || theaters.find(theater => theater.name.test(String(game.name || '').trim())) || null;
 }
