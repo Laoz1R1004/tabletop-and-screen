@@ -14,7 +14,7 @@
 .score-view text{text-anchor:middle;fill:#ddd;font:16px var(--body)}
 .score-view tspan{font:bold 19px Arial;fill:#fff}
 .score-table{display:grid;gap:8px;margin:14px 0}
-.score-line,.score-legend{display:grid;grid-template-columns: minmax(128px,1.9fr) repeat(5,minmax(0,1fr));gap:8px;align-items:center}
+.score-line,.score-legend{display:grid;grid-template-columns: minmax(128px,1.9fr) repeat(7,minmax(0,1fr));gap:8px;align-items:center}
 .score-legend{text-align:center;color:#bdbdbd;font-size:14px}
 .score-line>span{font-size:16px;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding-right:8px}
 .score-line small{color:#aaa;font:600 13px Arial}
@@ -23,16 +23,17 @@
 .score-line button[aria-pressed=true]{background:#f4f4f4;color:#111}
 #scoreHint{margin:18px 0 0;color:#ccc;line-height:1.6;font-size:14px;min-height:4.8em;border-left:3px solid #999;padding-left:12px}
 #scoreHint b{display:block;color:#fff}
-@container (max-width:460px){
- .score-line,.score-legend{grid-template-columns:90px repeat(5,minmax(0,1fr));gap:5px}
+@container (max-width:540px){
+ .score-line,.score-legend{grid-template-columns:90px repeat(7,minmax(0,1fr));gap:5px}
  .score-line>span{font-size:14px;display:grid;gap:3px;padding:0}
  .score-line button,.score-legend{font-size:14px}
  .score-panel header{font-size:16px;gap:8px}
  .score-panel strong{font-size:20px}
 }
-@container (max-width:350px){
- .score-line{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@container (max-width:435px){
+ .score-line{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
  .score-line>span{grid-column:1/-1;display:flex;justify-content:flex-start;gap:10px;margin-top:6px}
+ .score-line button{min-width:0;min-height:52px;white-space:nowrap;padding:0;font-size:16px}
  .score-line button::after{content:attr(data-level);display:block;font:12px var(--body);margin-top:2px}
  .score-legend{display:none}
  .score-panel header{font-size:14px;flex-wrap:wrap}
