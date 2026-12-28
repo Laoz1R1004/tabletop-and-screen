@@ -24,7 +24,8 @@ chapters.forEach((chapter, number) => {
       button.onclick = () => navigate(scene[0]);
       group.append(button);
     });
-  } else {
+  }
+  if (number === chapters.length - 1) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = '打开工业账簿';
@@ -49,9 +50,9 @@ for (const [id, title, text] of details) {
 function draw() {
   const [id,,,,steps] = scenes[sceneIndex];
   const [, ...labels] = steps[beat];
-  const playerBoard = id === 'develop' || (id === 'opening' && beat === 0);
+  const playerBoard = id === 'develop' || id === 'player-area' || (id === 'build' && beat === 2) || (id === 'opening' && beat === 0);
   const asset = playerBoard ? 'player-board' : 'board';
-  const label = playerBoard ? '原版玩家板局部' : '原版夜面地图';
+  const label = playerBoard ? '原版玩家板 · 产业目录与成本' : id === 'board' ? '原版伯明翰地图 · 城市与线路' : id === 'market' ? '原版版图 · 商人与市场区域' : '原版夜面地图';
   $('stageVisual').classList.remove('is-paused');
   $('stageVisual').innerHTML = `<div class="brass-map"><img src="assets/birmingham/${asset}.webp" alt="${label}"><div class="brass-map-label">${label}</div></div><ol class="brass-flow"></ol>`;
   labels.forEach(label => {
@@ -71,7 +72,7 @@ function schedule() {
   const done = beat === scenes[sceneIndex][4].length - 1;
   $('pause').textContent = reduced.matches ? '下一步演示' : paused ? '继续动画' : '暂停动画';
   $('pause').disabled = done;
-  $('animationStatus').textContent = done ? '本幕结束' : reduced.matches ? '静态演示' : paused ? '已暂停' : '演示中';
+  $('animationStatus').textContent = done ? '本节结束' : reduced.matches ? '静态演示' : paused ? '已暂停' : '演示中';
   if (!done && !paused && !reduced.matches && !$('lesson').hidden) {
     timer = setTimeout(() => { beat++; draw(); schedule(); }, 7500);
   }
@@ -103,8 +104,8 @@ function render(hash, focus = false) {
   paused = false;
   $('chapterLabel').textContent = chapters[chapter];
   $('sceneCount').textContent = (sceneIndex + 1) + ' / ' + scenes.length;
-  $('stageLabel').textContent = '工业账簿';
-  $('stageCaption').textContent = '原版配件图节选自 Roxley 规则书。行动流程为讲解示意。';
+  $('stageLabel').textContent = detail ? '随时查阅 · 工业账簿' : '原版配件 · 四人讲解';
+  $('stageCaption').textContent = '地图与玩家板节选自 Roxley 基础版规则书。下方为讲解示意。';
   $('lessonTitle').textContent = title;
   $('scenePrelude').textContent = prelude;
   $('takeaway').textContent = takeaway;
@@ -121,7 +122,7 @@ function render(hash, focus = false) {
   $('relatedDetail').hidden = !detail;
   $('relatedDetail').onclick = () => navigate('details/' + detail);
   $('previous').disabled = sceneIndex === 0;
-  $('next').textContent = sceneIndex === scenes.length - 1 ? '前往细节查阅 →' : '下一幕 →';
+  $('next').textContent = sceneIndex === scenes.length - 1 ? '前往细节查阅 →' : '下一节 →';
   draw();
   schedule();
   if (focus) $('lessonTitle').focus();
