@@ -170,6 +170,7 @@ export function searchGames(games, query) {
     game.brand,
     game.version,
     game.notes,
+    ...(game.itemType==='collection' ? [] : [game.highlights,game.drawbacks,game.playTips]),
     ...(game.themes ?? []),
     ...(game.expansions ?? []).flatMap((expansion) => [expansion.name, expansion.notes])
   ].some((value) => String(value ?? "").toLocaleLowerCase().includes(needle)));

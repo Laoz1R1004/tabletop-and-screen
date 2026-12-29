@@ -1,6 +1,7 @@
 // Bump this version when changing the offline app shell. Never cache collection data.
-const CACHE = 'tabletop-screen-shell-v39';
+const CACHE = 'tabletop-screen-shell-v40';
 const FILES = [
+  'js/reviews.js',
   'js/table-scenes.js',
   'lesson.html','js/classic-teach.js','js/teach.js','js/playbook.js','js/illustrate.js','js/lesson-index.js','js/lessons.js',
   'birmingham.html', 'css/birmingham.css', 'js/birmingham.js', 'js/birmingham-diagrams.js', 'js/birmingham-content.js',
